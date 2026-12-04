@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>POSTA.AO — Editor</title>
+<link rel="icon" type="image/png" sizes="512x512" href="posta_ao_icon_512.png">
+<link rel="apple-touch-icon" href="posta_ao_icon_512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="POSTA.AO">
+
+<style>
+:root{--accent:#2684d9;--ink:#17191d;--muted:#737b86;--line:#e5e7eb;--bg:#f3f5f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+.app{max-width:1100px;margin:auto;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px}
+.brand{font-weight:950;font-size:22px;letter-spacing:.4px}.brand span{color:var(--accent)}
+.sub,.muted{color:var(--muted);font-size:12px}
+.layout{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:14px;align-items:start}
+.editor,.preview{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}
+h2{font-size:15px;margin:0 0 10px}
+details{border:1px solid var(--line);border-radius:12px;margin:9px 0;overflow:hidden}
+summary{padding:13px;font-weight:800;font-size:13px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;background:#fafbfc}
+summary:after{content:"＋";color:var(--muted)}details[open] summary:after{content:"−"}
+.section{padding:12px}
+.field{margin:0 0 12px}.field:last-child{margin-bottom:0}
+label{display:block;font-size:12px;font-weight:700;color:#505966;margin:0 0 6px}
+input[type=text],textarea,select{width:100%;border:1px solid #d8dde4;border-radius:9px;padding:10px;background:#fff;color:var(--ink);font-size:14px}
+input[type=file]{width:100%;font-size:12px;padding:8px;background:#f8fafc;border:1px dashed #cbd2dc;border-radius:9px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=color]{width:100%;height:42px;border:1px solid var(--line);border-radius:9px;background:white;padding:4px}
+textarea{min-height:68px;resize:vertical}
+.check{display:flex;align-items:center;gap:8px;font-size:12px;margin:10px 0}
+.btn{border:0;border-radius:11px;padding:12px 14px;font-weight:800;font-size:13px;cursor:pointer;width:100%}
+.primary{background:#111827;color:white}.secondary{background:#eef1f5;color:#222b36;margin-top:8px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.canvas-wrap{background:#e9edf2;border-radius:12px;padding:8px;display:flex;justify-content:center;overflow:hidden}
+canvas{display:block;width:100%;height:auto;max-height:75vh;object-fit:contain;background:white;touch-action:none;cursor:grab}
+.hint{font-size:11px;color:var(--muted)}
+.note{font-size:11px;line-height:1.5;color:var(--muted);margin-top:10px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:white;padding:11px 16px;border-radius:24px;font-size:13px;display:none;z-index:20;max-width:90%;text-align:center}
+.welcome{position:fixed;inset:0;background:linear-gradient(145deg,#101827,#1d3552);display:flex;align-items:center;justify-content:center;padding:22px;z-index:100}
+.welcome-card{width:min(440px,100%);background:white;border-radius:24px;padding:28px 22px;text-align:center;box-shadow:0 20px 70px #0005}
+.welcome-logo{font-size:34px;font-weight:950;letter-spacing:1px}.welcome-logo span{color:var(--accent)}
+.welcome-card p{font-size:14px;color:#68717d;line-height:1.6;margin:12px 0 22px}
+.welcome-mark{width:68px;height:68px;border-radius:20px;background:#eaf4ff;color:#1976c9;display:grid;place-items:center;font-size:32px;margin:0 auto 16px}
+.hidden{display:none!important}
+@media(max-width:780px){.app{padding:10px}.layout{grid-template-columns:1fr}.editor,.preview{padding:12px}.preview{order:1}.editor{order:2}canvas{max-height:none}.top{padding:2px}}
+</style>
+</head>
+<body>
+<div class="welcome" id="welcome">
+ <div class="welcome-card">
+  <div class="welcome-mark">✦</div>
+  <div class="welcome-logo">POSTA<span>.AO</span></div>
+  <p>Cria publicações para Instagram, TikTok, YouTube e Facebook. Escolhe as imagens, ajusta o formato e guarda o resultado.</p>
+  <button class="btn primary" id="enter">Começar a criar</button>
+  <div class="note">Gratuito · Editor de publicações</div>
+ </div>
+</div>
+<main class="app hidden" id="mainApp">
+<header class="top"><div><div class="brand">POSTA<span>.AO</span></div><div class="sub">Editor de publicações</div></div><div class="sub">GRÁTIS</div></header>
+<div class="layout">
+<section class="editor">
+<h2>O teu design</h2>
+<details open>
+ <summary>1. Perfil e texto</summary><div class="section">
+  <div class="field"><label for="avatar">Fotografia de perfil</label><input id="avatar" type="file" accept="image/*"></div>
+  <div class="field"><label for="name">Nome</label><input id="name" type="text" maxlength="32" value="CRISTIANO"></div>
+  <div class="field"><label for="handle">Nome de utilizador</label><input id="handle" type="text" maxlength="40" value="@Cristianojoaquimc"></div>
+  <label class="check"><input id="verified" type="checkbox" checked> Mostrar selo de verificado</label>
+  <div class="field"><label for="caption">Texto da publicação</label><textarea id="caption" maxlength="180" placeholder="Escreve a legenda...">Não sei vcs más eu diria a mesma coisa 🚶</textarea></div>
+ </div>
+</details>
+<details open>
+ <summary>2. Formato e imagens</summary><div class="section">
+  <div class="field"><label for="format">Formato / plataforma</label>
+   <select id="format">
+    <option value="1080x1080">Quadrado 1:1 — Instagram / Facebook</option>
+    <option value="1080x1350" selected>Retrato 4:5 — Instagram / Facebook</option>
+    <option value="1080x1920">Vertical 9:16 — TikTok / Stories / Reels</option>
+    <option value="1280x720">Paisagem 16:9 — YouTube</option>
+    <option value="1200x630">Link 1.91:1 — Facebook</option>
+   </select>
+  </div>
+  <div class="field"><label for="panelCount">Quantidade de imagens</label><select id="panelCount"><option value="1">1 imagem</option><option value="4" selected>4 imagens</option></select></div>
+  <div class="field"><label for="p1">Imagem 1</label><input id="p1" type="file" accept="image/*"></div>
+  <div class="field extra"><label for="p2">Imagem 2</label><input id="p2" type="file" accept="image/*"></div>
+  <div class="field extra"><label for="p3">Imagem 3</label><input id="p3" type="file" accept="image/*"></div>
+  <div class="field extra"><label for="p4">Imagem 4</label><input id="p4" type="file" accept="image/*"></div>
+  <div class="note" id="imageStatus">As imagens escolhidas aparecem na pré-visualização.</div>
+ </div>
+</details>
+<details>
+ <summary>3. Ajustar imagens</summary><div class="section">
+  <div class="field"><label for="editImage">Imagem que queres ajustar</label><select id="editImage"><option value="0">Imagem 1</option><option value="1">Imagem 2</option><option value="2">Imagem 3</option><option value="3">Imagem 4</option></select></div>
+  <div class="field"><label for="zoom">Zoom: <span id="zoomValue">100%</span></label><input id="zoom" type="range" min="50" max="300" value="100"></div>
+  <div class="field"><label for="moveX">Mover na horizontal: <span id="moveXValue">0</span></label><input id="moveX" type="range" min="-150" max="150" value="0"></div>
+  <div class="field"><label for="moveY">Mover na vertical: <span id="moveYValue">0</span></label><input id="moveY" type="range" min="-150" max="150" value="0"></div>
+  <button class="btn secondary" id="resetImage">Repor imagem selecionada</button>
+ </div>
+</details>
+
+<details>
+ <summary>5. Ferramentas avançadas</summary><div class="section">
+  <div class="field"><label for="template">Modelos prontos</label><select id="template">
+   <option value="">Escolher modelo…</option><option value="football">Futebol</option><option value="news">Notícias</option><option value="birthday">Aniversário</option><option value="business">Negócios</option><option value="quote">Frase / citação</option><option value="personal">Publicação pessoal</option>
+  </select></div>
+  <div class="field"><label for="fontFamily">Tipo de letra</label><select id="fontFamily"><option value="Arial">Moderna</option><option value="Georgia">Serifada</option><option value="Impact">Impacto</option><option value="monospace">Monoespaçada</option><option value="Trebuchet MS">Suave</option></select></div>
+  <div class="field"><label for="textColor">Cor do texto</label><input id="textColor" type="color" value="#17191d"></div>
+  <div class="field"><label for="filter">Filtro das fotografias</label><select id="filter"><option value="none">Original</option><option value="grayscale(100%)">Preto e branco</option><option value="sepia(75%)">Sépia</option><option value="contrast(1.25) saturate(1.2)">Contraste</option><option value="brightness(1.15) saturate(1.25)">Vivo</option><option value="saturate(.65)">Suave</option></select></div>
+  <div class="field"><label for="sticker">Adicionar sticker ou símbolo</label><select id="sticker"><option value="">Escolher…</option><option>⭐</option><option>🔥</option><option>⚽</option><option>❤️</option><option>🏆</option><option>🎉</option><option>💬</option><option>📢</option></select></div>
+  <button class="btn secondary" id="addSticker">Adicionar sticker</button>
+  <div class="field" style="margin-top:12px"><label for="shape">Adicionar forma</label><select id="shape"><option value="">Escolher…</option><option value="rect">Retângulo</option><option value="circle">Círculo</option><option value="line">Linha</option></select></div>
+  <button class="btn secondary" id="addShape">Adicionar forma</button>
+  <div class="field" style="margin-top:12px"><label for="quality">Qualidade de exportação JPG: <span id="qualityValue">92%</span></label><input id="quality" type="range" min="50" max="100" value="92"></div>
+  <div class="actions"><button class="btn secondary" id="undo">Desfazer</button><button class="btn secondary" id="redo">Refazer</button></div>
+  <div class="actions"><button class="btn secondary" id="saveProject">Guardar projeto</button><button class="btn secondary" id="loadProject">Abrir projeto</button></div>
+  <div class="field" style="margin-top:12px"><label for="layerList">Camadas (seleciona para gerir)</label><select id="layerList" size="5"><option value="caption">Texto da publicação</option><option value="avatar">Fotografia de perfil</option><option value="photos">Fotografias</option><option value="stickers">Stickers e formas</option></select></div>
+  <button class="btn secondary" id="toggleLayer">Mostrar / ocultar camada</button>
+  <button class="btn secondary" id="deleteLayer">Apagar camada selecionada</button>
+  <div class="note">As alterações podem ser desfeitas. Os projetos ficam guardados neste dispositivo.</div>
+ </div>
+</details>
+<details>
+ <summary>4. Aparência</summary><div class="section">
+  <div class="field"><label for="appColor">Cor de destaque do aplicativo</label><input id="appColor" type="color" value="#2684d9"></div>
+  <div class="field"><label for="borderSize">Espessura da borda: <span id="borderValue">7</span></label><input id="borderSize" type="range" min="0" max="24" value="7"></div>
+  <div class="field"><label for="flame">Emoji no canto (opcional)</label><input id="flame" type="text" maxlength="4" value="🔥"></div>
+  <div class="field"><label for="captionSize">Tamanho do texto: <span id="captionSizeValue">43</span></label><input id="captionSize" type="range" min="24" max="76" value="43"></div>
+  <label class="check"><input id="boldText" type="checkbox"> Texto em negrito</label>
+ </div>
+</details>
+<div class="actions"><button class="btn primary" id="save">Guardar PNG</button><button class="btn secondary" id="saveJpg">Guardar JPG</button>
+<button class="btn secondary" id="reset">Repor exemplo</button></div>
+<div class="note">Dica: toca numa imagem na pré-visualização e arrasta para a posicionar. Usa dois dedos para ampliar ou reduzir.</div>
+</section>
+<section class="preview">
+ <div class="preview-head"><h2>Pré-visualização</h2><span class="hint" id="sizeLabel">1080 × 1350</span></div>
+ <div class="canvas-wrap"><canvas id="art" width="1080" height="1350"></canvas></div>
+ <div class="note">A imagem carregada deve aparecer aqui. A exportação guarda o tamanho exato do formato escolhido.</div>
+</section>
+</div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('art'),ctx=canvas.getContext('2d');
+let avatar=null, panels=[null,null,null,null];
+let adjustments=Array.from({length:4},()=>({zoom:100,x:0,y:0}));
+function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',2300)}
+$('enter').addEventListener('click',()=>{$('welcome').classList.add('hidden');$('mainApp').classList.remove('hidden');draw()});
+function loadFile(id,callback){
+ $(id).addEventListener('change',e=>{
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  if(!file.type.startsWith('image/')){toast('Seleciona um ficheiro de imagem válido.');e.target.value='';return}
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);callback(img);draw();toast('Imagem carregada com sucesso.')};
+  img.onerror=()=>{URL.revokeObjectURL(url);e.target.value='';toast('Não foi possível abrir essa imagem.')};
+  img.src=url;
+ });
+}
+loadFile('avatar',im=>avatar=im);
+['p1','p2','p3','p4'].forEach((id,i)=>loadFile(id,im=>{panels[i]=im;$('imageStatus').textContent='Imagem '+(i+1)+' carregada.'}));
+function applyFormat(){
+ const [w,h]=$('format').value.split('x').map(Number);
+ canvas.width=w;canvas.height=h;$('sizeLabel').textContent=w+' × '+h;draw();
+}
+function boxes(){
+ const W=canvas.width,H=canvas.height,s=W/1080,margin=38*s,gap=22*s;
+ const top=H>W?Math.max(300*s,Math.min(470*s,H*.26)):Math.max(260*s,H*.28);
+ const bottom=H-margin,areaH=Math.max(90,bottom-top),count=Number($('panelCount').value);
+ if(count===1){
+  const ratio=W/H;let bw=W-2*margin,bh=Math.min(areaH,bw/ratio);bw=bh*ratio;
+  return [{x:(W-bw)/2,y:top+(areaH-bh)/2,w:bw,h:bh,index:0}];
+ }
+ const cw=(W-2*margin-gap)/2,ch=(areaH-gap)/2;
+ return [0,1,2,3].map(i=>({x:margin+(i%2)*(cw+gap),y:top+Math.floor(i/2)*(ch+gap),w:cw,h:ch,index:i}));
+}
+function rounded(ctx,x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
+function fitImage(img,b,i){
+ const a=adjustments[i],scale=Math.max(b.w/img.width,b.h/img.height)*(a.zoom/100);
+ const iw=img.width*scale,ih=img.height*scale;
+ ctx.save();ctx.beginPath();ctx.rect(b.x,b.y,b.w,b.h);ctx.clip();
+ ctx.filter=$('filter')?.value||'none';
+ ctx.drawImage(img,b.x+(b.w-iw)/2+(a.x/100)*b.w,b.y+(b.h-ih)/2+(a.y/100)*b.h,iw,ih);ctx.filter='none';ctx.restore();
+}
+function wrapText(text,x,y,maxWidth,lineHeight,maxLines){
+ const words=text.trim().split(/\s+/);if(!text.trim())return;
+ let line='',lines=[];
+ for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word}else line=test}
+ if(line)lines.push(line);
+ lines.slice(0,maxLines).forEach((ln,i)=>ctx.fillText(ln+(i===maxLines-1&&lines.length>maxLines?'…':''),x,y+i*lineHeight));
+}
+function draw(){
+ const W=canvas.width,H=canvas.height,s=W/1080,margin=38*s;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ const avatarX=104*s,avatarY=116*s,r=62*s;
+ if(avatar && (!window.layerVisibility || window.layerVisibility.avatar!==false)){ctx.save();ctx.beginPath();ctx.arc(avatarX,avatarY,r,0,Math.PI*2);ctx.clip();const z=Math.max(2*r/avatar.width,2*r/avatar.height);ctx.drawImage(avatar,avatarX-avatar.width*z/2,avatarY-avatar.height*z/2,avatar.width*z,avatar.height*z);ctx.restore()}
+ else{ctx.fillStyle='#eef0f3';ctx.beginPath();ctx.arc(avatarX,avatarY,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#9aa1aa';ctx.font=`bold ${55*s}px Arial`;ctx.textAlign='center';ctx.fillText('P',avatarX,avatarY+18*s);ctx.textAlign='left'}
+ const name=$('name').value||'NOME',handle=$('handle').value||'@utilizador';
+ ctx.fillStyle='#30343a';ctx.font=`900 ${43*s}px Arial`;ctx.fillText(name.toUpperCase(),184*s,104*s);
+ if($('verified').checked){const bx=184*s+ctx.measureText(name.toUpperCase()).width+18*s;ctx.fillStyle='#3296df';ctx.beginPath();ctx.arc(bx,82*s,19*s,0,Math.PI*2);ctx.fill();ctx.fillStyle='white';ctx.font=`bold ${25*s}px Arial`;ctx.textAlign='center';ctx.fillText('✓',bx,91*s);ctx.textAlign='left'}
+ ctx.fillStyle='#85898e';ctx.font=`${32*s}px Arial`;ctx.fillText(handle,184*s,151*s);
+ ctx.fillStyle='#444';ctx.font=`bold ${42*s}px Arial`;ctx.textAlign='right';ctx.fillText('•••',W-margin,76*s);ctx.textAlign='left';
+ if(!window.layerVisibility || window.layerVisibility.caption!==false){ctx.fillStyle=$('textColor')?.value||'#17191d';
+ ctx.font=`${$('boldText')?.checked?'bold':'normal'} ${Number($('captionSize')?.value||43)*s}px ${$('fontFamily')?.value||'Arial'}`;
+ wrapText($('caption').value,margin,252*s,W-2*margin,54*s,2);}
+ const border=Number($('borderSize').value)*s;
+ if(!window.layerVisibility || window.layerVisibility.photos!==false) boxes().forEach((b,i)=>{
+  if(border>0){ctx.strokeStyle='#111';ctx.lineWidth=border;ctx.strokeRect(b.x+border/2,b.y+border/2,b.w-border,b.h-border)}
+  const inset=border;
+  const inner={x:b.x+inset,y:b.y+inset,w:Math.max(1,b.w-2*inset),h:Math.max(1,b.h-2*inset)};
+  if(panels[i])fitImage(panels[i],inner,i);
+  else{ctx.fillStyle='#f3f4f6';ctx.fillRect(inner.x,inner.y,inner.w,inner.h);ctx.fillStyle='#9aa1aa';ctx.font=`bold ${25*s}px Arial`;ctx.textAlign='center';ctx.fillText('ADICIONA IMAGEM '+(i+1),b.x+b.w/2,b.y+b.h/2);ctx.textAlign='left'}
+ });
+ const emoji=$('flame').value;if(emoji){ctx.font=`${90*s}px Arial`;ctx.textAlign='right';ctx.fillText(emoji,W-margin,H-25*s);ctx.textAlign='left'}
+}
+function loadAdjustment(){const a=adjustments[Number($('editImage').value)];$('zoom').value=a.zoom;$('moveX').value=a.x;$('moveY').value=a.y;$('zoomValue').textContent=a.zoom+'%';$('moveXValue').textContent=a.x;$('moveYValue').textContent=a.y}
+function saveAdjustment(){const a=adjustments[Number($('editImage').value)];a.zoom=Number($('zoom').value);a.x=Number($('moveX').value);a.y=Number($('moveY').value);loadAdjustment();draw()}
+$('editImage').addEventListener('change',loadAdjustment);
+['zoom','moveX','moveY'].forEach(id=>$(id).addEventListener('input',saveAdjustment));
+$('resetImage').addEventListener('click',()=>{adjustments[Number($('editImage').value)]={zoom:100,x:0,y:0};loadAdjustment();draw()});
+$('format').addEventListener('change',applyFormat);
+$('panelCount').addEventListener('change',()=>{$$('.extra').forEach(el=>el.classList.toggle('hidden',$('panelCount').value==='1'));draw()});
+function $$(sel){return [...document.querySelectorAll(sel)]}
+['name','handle','caption','verified','flame','borderSize'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='borderSize')$('borderValue').textContent=$(id).value;draw()}));
+$('appColor').addEventListener('input',e=>{document.documentElement.style.setProperty('--accent',e.target.value)});
+$('save').addEventListener('click',()=>{try{draw();const link=document.createElement('a');link.download='posta-ao-publicacao.png';link.href=canvas.toDataURL('image/png');link.click();toast('Publicação guardada em PNG.')}catch(e){toast('Não foi possível guardar. Tenta novamente.')}});
+$('reset').addEventListener('click',()=>{
+ avatar=null;panels=[null,null,null,null];adjustments=Array.from({length:4},()=>({zoom:100,x:0,y:0}));
+ ['avatar','p1','p2','p3','p4'].forEach(id=>$(id).value='');
+ $('name').value='CRISTIANO';$('handle').value='@Cristianojoaquimc';$('caption').value='Não sei vcs más eu diria a mesma coisa 🚶';
+ $('verified').checked=true;$('flame').value='🔥';$('panelCount').value='4';$('format').value='1080x1350';$('borderSize').value='7';$('borderValue').textContent='7';$('appColor').value='#2684d9';document.documentElement.style.setProperty('--accent','#2684d9');
+ $('imageStatus').textContent='As imagens escolhidas aparecem na pré-visualização.';$$('.extra').forEach(el=>el.classList.remove('hidden'));applyFormat();loadAdjustment();draw();toast('Exemplo reposto.');
+});
+const pointers=new Map();let gesture=null;
+function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+canvas.addEventListener('pointerdown',e=>{
+ const p=point(e),b=boxes().find(b=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h);if(!b)return;
+ e.preventDefault();canvas.setPointerCapture(e.pointerId);$('editImage').value=String(b.index);loadAdjustment();
+ pointers.set(e.pointerId,{p,index:b.index,box:b});
+ if(pointers.size===1){const a=adjustments[b.index];gesture={mode:'drag',index:b.index,start:p,x:a.x,y:a.y,box:b}}
+ else if(pointers.size===2){const pts=[...pointers.values()];if(pts[0].index===pts[1].index){const a=adjustments[b.index],dx=pts[0].p.x-pts[1].p.x,dy=pts[0].p.y-pts[1].p.y;gesture={mode:'pinch',index:b.index,distance:Math.max(1,Math.hypot(dx,dy)),zoom:a.zoom,cx:(pts[0].p.x+pts[1].p.x)/2,cy:(pts[0].p.y+pts[1].p.y)/2,x:a.x,y:a.y,box:b}}else gesture=null}
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId)||!gesture)return;e.preventDefault();
+ const item=pointers.get(e.pointerId);item.p=point(e);const a=adjustments[gesture.index],b=gesture.box;
+ if(gesture.mode==='drag'&&pointers.size===1){a.x=Math.max(-150,Math.min(150,gesture.x+(item.p.x-gesture.start.x)/b.w*100));a.y=Math.max(-150,Math.min(150,gesture.y+(item.p.y-gesture.start.y)/b.h*100))}
+ else if(gesture.mode==='pinch'&&pointers.size===2){const pts=[...pointers.values()];if(pts[0].index!==pts[1].index)return;const dx=pts[0].p.x-pts[1].p.x,dy=pts[0].p.y-pts[1].p.y,cx=(pts[0].p.x+pts[1].p.x)/2,cy=(pts[0].p.y+pts[1].p.y)/2;a.zoom=Math.max(50,Math.min(300,gesture.zoom*Math.hypot(dx,dy)/gesture.distance));a.x=Math.max(-150,Math.min(150,gesture.x+(cx-gesture.cx)/b.w*100));a.y=Math.max(-150,Math.min(150,gesture.y+(cy-gesture.cy)/b.h*100))}
+ $('zoom').value=Math.round(a.zoom);$('moveX').value=Math.round(a.x);$('moveY').value=Math.round(a.y);loadAdjustment();draw();
+});
+function pointerEnd(e){pointers.delete(e.pointerId);if(pointers.size===0)gesture=null;else if(pointers.size===1){const item=[...pointers.values()][0],a=adjustments[item.index];gesture={mode:'drag',index:item.index,start:item.p,x:a.x,y:a.y,box:item.box}}}
+canvas.addEventListener('pointerup',pointerEnd);canvas.addEventListener('pointercancel',pointerEnd);canvas.addEventListener('lostpointercapture',pointerEnd);
+$('panelCount').dispatchEvent(new Event('change'));applyFormat();loadAdjustment();draw();
+
+// POSTA.AO v9 — ferramentas avançadas
+window.layerVisibility={avatar:true,caption:true,photos:true,stickers:true};
+let extraObjects=[];
+let history=[],historyIndex=-1,historyLock=false;
+function currentState(){
+ const ids=['name','handle','caption','verified','format','panelCount','borderSize','flame','appColor','fontFamily','textColor','filter','captionSize','boldText'];
+ const values={};ids.forEach(id=>{const el=$(id);if(el)values[id]=el.type==='checkbox'?el.checked:el.value});
+ return {values,adjustments:JSON.parse(JSON.stringify(adjustments)),layerVisibility:{...layerVisibility},extraObjects:JSON.parse(JSON.stringify(extraObjects))};
+}
+function pushHistory(){
+ if(historyLock)return;
+ const snap=JSON.stringify(currentState());
+ if(history[historyIndex]===snap)return;
+ history=history.slice(0,historyIndex+1);history.push(snap);
+ if(history.length>40)history.shift();
+ historyIndex=history.length-1;updateHistoryButtons();
+}
+function restoreState(snap){
+ const s=JSON.parse(snap);historyLock=true;
+ Object.entries(s.values).forEach(([id,v])=>{const el=$(id);if(el){if(el.type==='checkbox')el.checked=v;else el.value=v}});
+ adjustments=s.adjustments;Object.assign(layerVisibility,s.layerVisibility);extraObjects=s.extraObjects;
+ $('borderValue').textContent=$('borderSize').value;
+ $('captionSizeValue').textContent=$('captionSize').value;
+ document.documentElement.style.setProperty('--accent',$('appColor').value);
+ applyFormat();loadAdjustment();renderLayerList();historyLock=false;draw();
+}
+function updateHistoryButtons(){$('undo').disabled=historyIndex<=0;$('redo').disabled=historyIndex>=history.length-1}
+$('undo').addEventListener('click',()=>{if(historyIndex>0){historyIndex--;restoreState(history[historyIndex]);updateHistoryButtons()}});
+$('redo').addEventListener('click',()=>{if(historyIndex<history.length-1){historyIndex++;restoreState(history[historyIndex]);updateHistoryButtons()}});
+function renderLayerList(){
+ const sel=$('layerList'),chosen=sel.value;sel.innerHTML='';
+ [['caption','Texto da publicação'],['avatar','Fotografia de perfil'],['photos','Fotografias'],['stickers','Stickers e formas']].forEach(([v,t])=>{
+  const o=document.createElement('option');o.value=v;o.textContent=(layerVisibility[v]?'● ':'○ ')+t;sel.appendChild(o);
+ });
+ sel.value=chosen||'caption';
+}
+$('toggleLayer').addEventListener('click',()=>{const k=$('layerList').value;if(k){layerVisibility[k]=!layerVisibility[k];renderLayerList();draw();pushHistory();toast('Camada atualizada.')}});
+$('deleteLayer').addEventListener('click',()=>{
+ const k=$('layerList').value;
+ if(k==='caption')$('caption').value='';
+ else if(k==='avatar'){avatar=null;$('avatar').value=''}
+ else if(k==='photos'){panels=[null,null,null,null];['p1','p2','p3','p4'].forEach(id=>$(id).value='')}
+ else if(k==='stickers')extraObjects=[];
+ renderLayerList();draw();pushHistory();toast('Camada apagada.');
+});
+function addObject(type,value){
+ extraObjects.push({type,value,x:.5,y:.5,size:type==='sticker'?Math.max(48,canvas.width*.09):Math.max(60,canvas.width*.12),color:'#2684d9'});
+ renderLayerList();draw();pushHistory();toast(type==='sticker'?'Sticker adicionado.':'Forma adicionada.');
+}
+$('addSticker').addEventListener('click',()=>{if($('sticker').value)addObject('sticker',$('sticker').value)});
+$('addShape').addEventListener('click',()=>{if($('shape').value)addObject('shape',$('shape').value)});
+const baseDraw=draw;
+draw=function(){
+ baseDraw();
+ if(layerVisibility.stickers!==false){
+  extraObjects.forEach(o=>{
+   const x=o.x*canvas.width,y=o.y*canvas.height,s=o.size;
+   ctx.save();ctx.translate(x,y);
+   if(o.type==='sticker'){ctx.font=`${s}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.value,0,0)}
+   else{ctx.strokeStyle=o.color;ctx.lineWidth=Math.max(5,canvas.width*.008);if(o.value==='circle'){ctx.beginPath();ctx.arc(0,0,s/2,0,Math.PI*2);ctx.stroke()}else if(o.value==='line'){ctx.beginPath();ctx.moveTo(-s/2,0);ctx.lineTo(s/2,0);ctx.stroke()}else{ctx.strokeRect(-s/2,-s/3,s,s*.66)}}
+   ctx.restore();
+  });
+ }
+};
+$('template').addEventListener('change',()=>{
+ const presets={
+  football:{caption:'DIA DE JOGO! ⚽',textColor:'#ffffff',appColor:'#16834a',fontFamily:'Impact',boldText:true,filter:'contrast(1.2) saturate(1.25)',flame:'⚽'},
+  news:{caption:'ÚLTIMA HORA: escreve aqui a notícia.',textColor:'#ffffff',appColor:'#d62828',fontFamily:'Arial',boldText:true,filter:'none',flame:'📢'},
+  birthday:{caption:'Feliz aniversário! 🎉',textColor:'#7b2cbf',appColor:'#9b5de5',fontFamily:'Georgia',boldText:true,filter:'brightness(1.08)',flame:'🎉'},
+  business:{caption:'Conhece o nosso trabalho.',textColor:'#172554',appColor:'#2563eb',fontFamily:'Trebuchet MS',boldText:true,filter:'none',flame:'⭐'},
+  quote:{caption:'A tua frase começa aqui…',textColor:'#17191d',appColor:'#111827',fontFamily:'Georgia',boldText:false,filter:'grayscale(25%)',flame:'💬'},
+  personal:{caption:'Um momento para recordar.',textColor:'#17191d',appColor:'#2684d9',fontFamily:'Arial',boldText:false,filter:'none',flame:'❤️'}
+ };
+ const p=presets[$('template').value];if(!p)return;
+ $('caption').value=p.caption;$('textColor').value=p.textColor;$('appColor').value=p.appColor;
+ $('fontFamily').value=p.fontFamily;$('boldText').checked=p.boldText;$('filter').value=p.filter;$('flame').value=p.flame;
+ document.documentElement.style.setProperty('--accent',p.appColor);draw();pushHistory();toast('Modelo aplicado.');
+});
+['fontFamily','textColor','filter','captionSize','boldText'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='captionSize')$('captionSizeValue').textContent=$(id).value;draw();pushHistory()}));
+$('quality').addEventListener('input',()=>$('qualityValue').textContent=$('quality').value+'%');
+$('saveJpg').addEventListener('click',()=>{
+ try{draw();const a=document.createElement('a');a.download='posta-ao-publicacao.jpg';a.href=canvas.toDataURL('image/jpeg',Number($('quality').value)/100);a.click();toast('Publicação guardada em JPG.')}
+ catch(e){toast('Não foi possível exportar JPG.')}
+});
+function imageToData(img){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);return c.toDataURL('image/png')}
+$('saveProject').addEventListener('click',()=>{
+ try{
+  const project={state:currentState(),avatar:avatar?imageToData(avatar):null,panels:panels.map(p=>p?imageToData(p):null)};
+  localStorage.setItem('postaAoProjectV9',JSON.stringify(project));toast('Projeto guardado neste dispositivo.');
+ }catch(e){toast('Não foi possível guardar. Usa imagens menores.')}
+});
+function dataToImage(data){return new Promise((resolve,reject)=>{if(!data)return resolve(null);const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=data})}
+$('loadProject').addEventListener('click',async()=>{
+ try{
+  const raw=localStorage.getItem('postaAoProjectV9');if(!raw){toast('Ainda não existe um projeto guardado.');return}
+  const p=JSON.parse(raw);restoreState(JSON.stringify(p.state));
+  avatar=await dataToImage(p.avatar);panels=await Promise.all(p.panels.map(dataToImage));
+  draw();toast('Projeto aberto com sucesso.');
+ }catch(e){toast('Não foi possível abrir o projeto guardado.')}
+});
+$('captionSize').addEventListener('input',()=>{$('captionSizeValue').textContent=$('captionSize').value;draw()});
+$('captionSize').addEventListener('change',pushHistory);
+['name','handle','caption','verified','flame','borderSize','format','panelCount'].forEach(id=>$(id).addEventListener('change',pushHistory));
+$('name').addEventListener('input',()=>{});
+$('appColor').addEventListener('input',()=>pushHistory());
+$('reset').addEventListener('click',()=>{extraObjects=[];Object.keys(layerVisibility).forEach(k=>layerVisibility[k]=true);renderLayerList();pushHistory()});
+renderLayerList();pushHistory();updateHistoryButtons();
+
+</script>
+</body></html>

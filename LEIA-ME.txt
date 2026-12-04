@@ -1,0 +1,18 @@
+POSTA.AO — projeto para criar APK pelo GitHub
+
+IMPORTANTE: extraia este ZIP antes de carregar os ficheiros no repositório.
+
+O conteúdo deve ficar na raiz do repositório, assim:
+- package.json
+- capacitor.config.json
+- www/index.html
+- .github/workflows/build-apk.yml
+
+Depois de carregar e confirmar os ficheiros:
+1. Abra o separador Actions do repositório.
+2. Escolha "Construir APK POSTA.AO".
+3. Toque em "Run workflow" e confirme.
+4. Quando terminar com sucesso, abra a execução e descarregue o artefacto POSTA-AO-APK.
+5. Extraia o APK do ZIP descarregado e instale-o no Android.
+
+O APK gerado é de teste (debug). O ícone nativo do Android ainda poderá precisar de configuração própria; o ícone dentro da página web não altera automaticamente o ícone instalado.
